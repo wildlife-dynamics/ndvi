@@ -9,7 +9,7 @@ on:
 
 jobs:
   generate-tag:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.create_tag.outputs.result }}
     steps:
@@ -64,7 +64,7 @@ jobs:
   cut-release:
     needs: generate-tag
     if: github.event.pull_request.merged == true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
