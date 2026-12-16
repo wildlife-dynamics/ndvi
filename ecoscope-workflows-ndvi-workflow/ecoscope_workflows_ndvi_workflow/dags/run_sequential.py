@@ -63,7 +63,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("workflow_details")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -71,6 +70,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("workflow_details") or {}))
         .call()
     )
@@ -80,7 +80,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("gee_client")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -88,6 +87,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("gee_client") or {}))
         .call()
     )
@@ -97,7 +97,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("er_client_name")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -105,6 +104,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("er_client_name") or {}))
         .call()
     )
@@ -114,7 +114,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("time_range")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -122,6 +121,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(time_format="%d %b %Y %H:%M:%S %Z", **(params.get("time_range") or {}))
         .call()
     )
@@ -131,7 +131,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("groupers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -139,6 +138,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("groupers") or {}))
         .call()
     )
@@ -148,7 +148,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("roi")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -156,16 +155,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(client=er_client_name, **(params.get("roi") or {}))
         .call()
     )
+
+    del er_client_name
 
     split_roi_groups = (
         task(split_groups)
         .validate()
         .set_task_instance_id("split_roi_groups")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -173,16 +174,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(df=roi, groupers=groupers, **(params.get("split_roi_groups") or {}))
         .call()
     )
+
+    del roi
 
     ndvi_method = (
         task(set_string_var)
         .validate()
         .set_task_instance_id("ndvi_method")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -190,6 +193,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("ndvi_method") or {}))
         .call()
     )
@@ -199,7 +203,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("mask_water")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -207,6 +210,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("mask_water") or {}))
         .call()
     )
@@ -216,7 +220,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("calculate_ndvi")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -224,6 +227,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             client=gee_client,
             time_range=time_range,
@@ -241,28 +245,30 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("persist_ndvi_data")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             sanitize=True,
             filename_prefix="ndvi",
+            columns=None,
             **(params.get("persist_ndvi_data") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=calculate_ndvi)
     )
+
+    del persist_ndvi_data
 
     draw_ndvi = (
         task(draw_historic_timeseries)
         .validate()
         .set_task_instance_id("draw_ndvi")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -270,6 +276,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             current_value_column="NDVI",
             current_value_title="NDVI",
@@ -290,17 +297,19 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             },
             current_value_style={"mode": "lines+markers", "line": {"color": "navy"}},
             time_column="img_date",
+            output_type="html",
             **(params.get("draw_ndvi") or {}),
         )
         .mapvalues(argnames=["dataframe"], argvalues=calculate_ndvi)
     )
+
+    del calculate_ndvi
 
     persist_ndvi = (
         task(persist_text)
         .validate()
         .set_task_instance_id("persist_ndvi")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -308,6 +317,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             **(params.get("persist_ndvi") or {}),
@@ -315,44 +325,49 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["text"], argvalues=draw_ndvi)
     )
 
+    del draw_ndvi
+
     ndvi_chart_widget = (
         task(create_plot_widget_single_view)
         .validate()
         .set_task_instance_id("ndvi_chart_widget")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(title="NDVI Trends", **(params.get("ndvi_chart_widget") or {}))
         .map(argnames=["view", "data"], argvalues=persist_ndvi)
     )
+
+    del persist_ndvi
 
     grouped_ndvi_widget = (
         task(merge_widget_views)
         .validate()
         .set_task_instance_id("grouped_ndvi_widget")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(widgets=ndvi_chart_widget, **(params.get("grouped_ndvi_widget") or {}))
         .call()
     )
+
+    del ndvi_chart_widget
 
     ndvi_tile = (
         task(create_ndvi_tile)
         .validate()
         .set_task_instance_id("ndvi_tile")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -360,6 +375,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             client=gee_client,
             time_range=time_range,
@@ -375,12 +391,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["roi"], argvalues=split_roi_groups)
     )
 
+    del gee_client, ndvi_method, mask_water
+
     base_maps = (
         task(set_base_maps)
         .validate()
         .set_task_instance_id("base_maps")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -388,6 +405,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("base_maps") or {}))
         .call()
     )
@@ -397,7 +415,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("roi_crs")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -405,16 +422,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(crs="EPSG:4326", **(params.get("roi_crs") or {}))
         .mapvalues(argnames=["df"], argvalues=split_roi_groups)
     )
+
+    del split_roi_groups
 
     persist_roi_parquet = (
         task(persist_geoarrow_for_pydeck)
         .validate()
         .set_task_instance_id("persist_roi_parquet")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -423,6 +442,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             filename=None,
@@ -436,13 +456,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("combine_roi_gdf_and_url")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_keyed_iterables_are_skips,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             iterables=[roi_crs, persist_roi_parquet],
             **(params.get("combine_roi_gdf_and_url") or {}),
@@ -450,12 +470,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del roi_crs, persist_roi_parquet
+
     roi_boundary_layer = (
         task(create_geoarrow_polygon_layer)
         .validate()
         .set_task_instance_id("roi_boundary_layer")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -464,6 +485,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             layer_style={
                 "get_line_color": [0, 128, 0, 255],
@@ -483,12 +505,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
     )
 
+    del combine_roi_gdf_and_url
+
     merged_tile_layers = (
         task(merge_tile_layers)
         .validate()
         .set_task_instance_id("merged_tile_layers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -496,16 +519,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(base_layers=base_maps, **(params.get("merged_tile_layers") or {}))
         .mapvalues(argnames=["overlay"], argvalues=ndvi_tile)
     )
+
+    del ndvi_tile, base_maps
 
     ndvi_map_layers = (
         task(groupbykey)
         .validate()
         .set_task_instance_id("ndvi_map_layers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -513,6 +538,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             iterables=[roi_boundary_layer, merged_tile_layers],
             **(params.get("ndvi_map_layers") or {}),
@@ -520,12 +546,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del roi_boundary_layer, merged_tile_layers
+
     ndvi_map = (
         task(draw_map)
         .validate()
         .set_task_instance_id("ndvi_map")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -533,6 +560,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             static=False,
             title=None,
@@ -545,52 +573,58 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["geo_layers", "tile_layers"], argvalues=ndvi_map_layers)
     )
 
+    del ndvi_map_layers
+
     ndvi_map_widget = (
         task(create_map_v2_widget_single_view)
         .validate()
         .set_task_instance_id("ndvi_map_widget")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(title="NDVI Map", **(params.get("ndvi_map_widget") or {}))
         .map(argnames=["view", "data"], argvalues=ndvi_map)
     )
+
+    del ndvi_map
 
     grouped_ndvi_map_widget = (
         task(merge_widget_views)
         .validate()
         .set_task_instance_id("grouped_ndvi_map_widget")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             widgets=ndvi_map_widget, **(params.get("grouped_ndvi_map_widget") or {})
         )
         .call()
     )
 
+    del ndvi_map_widget
+
     ndvi_dashboard = (
         task(gather_dashboard)
         .validate()
         .set_task_instance_id("ndvi_dashboard")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             details=workflow_details,
             widgets=[grouped_ndvi_widget, grouped_ndvi_map_widget],
@@ -599,6 +633,14 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             **(params.get("ndvi_dashboard") or {}),
         )
         .call()
+    )
+
+    del (
+        workflow_details,
+        time_range,
+        groupers,
+        grouped_ndvi_widget,
+        grouped_ndvi_map_widget,
     )
 
     return ndvi_dashboard

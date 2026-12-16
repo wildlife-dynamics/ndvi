@@ -50,7 +50,7 @@ metadata:
   thumbnail: resources/thumbnail.png
 requirements:
   - name: ecoscope-platform
-    version: ">=2.32.0, <2.33.0"
+    version: ">=2.49.0,<3.0.0"
     channel: https://repo.prefix.dev/ecoscope-workflows/
   # ecoscope-platform already declares this exact pydeck dependency. it is
   # re-stated here as a workaround for a known issue. for further detail, see:
@@ -165,6 +165,7 @@ workflow:
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
       sanitize: true
       filename_prefix: ndvi
+      columns: null
     mapvalues:
       argnames: df
       argvalues: ${{ workflow.calculate_ndvi.return }}
@@ -188,6 +189,7 @@ workflow:
       historic_mean_style: {mode: "lines+markers", line: {color: green, dash: dot}}
       current_value_style: {mode: "lines+markers", line: {color: navy}}
       time_column: img_date
+      output_type: "html"
     mapvalues:
       argnames: dataframe
       argvalues: ${{ workflow.calculate_ndvi.return}}
