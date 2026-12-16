@@ -5,20 +5,21 @@
 
 ```yaml
 # fingerprint:
-artifacts_sha256_basic: c72622824416ff90d349cfa2df3f367bb4eb54e29ce7d49db7b7a906453ccd5e
-artifacts_sha256_strict: 9c45d8135320165085ab9028ae9635a17103994f30ca31a562376fa0e039611a
+artifacts_sha256_basic: 8c7a997f40f4eca7a2e1b295dbda6fae734212a2e4ce89382ad634e02aceff9c
+artifacts_sha256_strict: 936db78a01cd061c44e21370f88e7b8880ca40e9fcc2790bfd43a6c50a30e41f
 installed_requirements:
 - channel: https://repo.prefix.dev/ecoscope-workflows/
   name: ecoscope-platform
-  version: {version: ==2.32.0}
+  version: {version: ==2.49.1}
 - channel: conda-forge
   name: pydeck
   version: {version: ==0.9.2}
 params_sha256: 745aff3f56918a89f9315d217f47d7af9efa61ed7d595a70b495aa44c9632859
-spec_sha256: 70e622dca69a23320c33dffd95876ad42711bef17e4a185d3893526b3efc871e
+spec_sha256: 92bb72c37783aee331df6e1c90ebd5a4d81c524a38fe35d7c93e22bfe6bbdfd5
 
 ```
 
 # ecoscope-workflows-ndvi-workflow
 
 ![](graph.png)
+
